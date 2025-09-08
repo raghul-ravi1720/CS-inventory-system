@@ -1,0 +1,23 @@
+{% if storages %}
+  {% for storage in storages %}
+    <div class="storage-row mb-2 p-2 border-bottom" data-storage-id="{{ storage.id }}">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="material-name">
+          <strong>{{ storage.defined_name_with_spec }}</strong> 
+          ({{ storage.brand }}) - 
+          Dealer: {{ storage.dealer.name if storage.dealer else 'N/A' }}
+        </div>
+        <div class="d-flex align-items-center">
+          <input type="number" min="1" class="form-control form-control-sm assign-qty me-2" style="width: 80px;" 
+                 placeholder="Qty" value="1">
+          <button type="button" class="btn btn-sm {% if storage.id in selected_ids %}btn-secondary{% else %}btn-success{% endif %} assign-btn"
+                  {% if storage.id in selected_ids %}disabled{% endif %}>
+            {% if storage.id in selected_ids %}Added{% else %}Add{% endif %}
+          </button>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="text-muted">No materials found. Try a different search term.</div>
+{% endif %}

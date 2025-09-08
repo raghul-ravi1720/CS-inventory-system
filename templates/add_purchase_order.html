@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Purchase Order</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .material-option {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .material-option:hover {
+            background-color: #f8f9fa;
+        }
+        .search-results {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            display: none;
+            position: absolute;
+            width: 100%;
+            z-index: 1000;
+            background: white;
+        }
+        .item-row {
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #f8f9fa;
+            position: relative;
+        }
+        .totals-card {
+            background-color: #f8f9fa;
+        }
+        .action-buttons {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+        .quantity-input {
+            max-width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="row">
+            <div class="col">
+                <h1 class="mb-4"><i class="bi bi-cart-plus"></i> Create Purchase Order</h1>
+            </div>
+        </div>
+
+        <form id="purchaseOrderForm" method="post" action="{{ url_for('add_purchase_order') }}">
+            <!-- PO Header Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Purchase Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">PO Number</label>
+                            <input type="text" class="form-control" name="po_number" value="PO-{{ '%03d' % next_po_number }}" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" value="{{ current_date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Dealer</label>
+                            <select name="dealer_id" class="form-select" required>
+                                <option value="" selected>Select a dealer</option>
+                                {% for dealer in dealers %}
+                                <option value="{{ dealer.id }}">{{ dealer.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="unsent">Draft</option>
+                                <option value="sent">Submitted</option>
+                                <option value="waiting">Approved</option>
+                                <option value="received">Received</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Add any notes here..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice To Branch Selection -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Invoice To (Company Branch)</label>
+                    <select name="invoice_branch_id" class="form-select" required>
+                        <option value="">Select a branch</option>
+                        {% for branch in company_branches %}
+                        <option value="{{ branch.id }}">{{ branch.branch_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Consignee Selection -->
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Consignee (Ship To)</label>
+                    <select name="consignee_id" class="form-select" required>
+                        <option value="">Select a consignee</option>
+                        {% for consignee in consignees %}
+                        <option value="{{ consignee.id }}">{{ consignee.branch_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Consignee Email</label>
+                    <input type="email" name="consignee_email" class="form-control" placeholder="Enter consignee email">
+                </div>
+            </div>
+
+            <!-- Materials Search Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0"><i class="bi bi-search"></i> Search & Add Materials</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Search Materials</label>
+                            <input type="text" class="form-control" id="materialSearch" placeholder="Type material name, specification, or brand...">
+                            <div class="search-results" id="searchResults">
+                                <!-- Search results will appear here -->
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Filter by Dealer</label>
+                            <select class="form-select" id="dealerFilter">
+                                <option value="">All Dealers</option>
+                                {% for dealer in dealers %}
+                                <option value="{{ dealer.id }}">{{ dealer.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materials List Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Materials List</h5>
+                    <span class="badge bg-light text-dark" id="itemsCount">0 items</span>
+                </div>
+                <div class="card-body">
+                    <div id="materialsContainer">
+                        <!-- Materials will be added here -->
+                        <div class="text-center py-4 text-muted" id="emptyState">
+                            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                            <p class="mt-2">No materials added yet. Search and select materials above.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Totals Section -->
+            <div class="card mb-4 totals-card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-calculator"></i> Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Subtotal</label>
+                            <div class="form-control" id="subtotal">₹0.00</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Tax (10%)</label>
+                            <div class="form-control" id="tax">₹0.00</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Discount</label>
+                            <input type="number" name="discount" class="form-control" id="discountInput" value="0" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Total Amount</label>
+                            <div class="form-control fw-bold" id="totalAmount">₹0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden fields for items -->
+            <div id="hiddenItemsContainer"></div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{{ url_for('list_purchase_orders') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                    <button type="submit" name="action" value="save_draft" class="btn btn-outline-primary">
+                        <i class="bi bi-file-earmark"></i> Save Draft
+                    </button>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Save Purchase Order
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let selectedMaterials = [];
+            const materialSearch = document.getElementById('materialSearch');
+            const searchResults = document.getElementById('searchResults');
+            const dealerFilter = document.getElementById('dealerFilter');
+            const materialsContainer = document.getElementById('materialsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const itemsCount = document.getElementById('itemsCount');
+            const hiddenItemsContainer = document.getElementById('hiddenItemsContainer');
+            const subtotalElement = document.getElementById('subtotal');
+            const taxElement = document.getElementById('tax');
+            const discountInput = document.getElementById('discountInput');
+            const totalAmountElement = document.getElementById('totalAmount');
+
+            // Material search functionality
+            materialSearch.addEventListener('input', function() {
+                const query = this.value.toLowerCase();
+                const dealerId = dealerFilter.value;
+                
+                if (query.length < 2) {
+                    searchResults.style.display = 'none';
+                    return;
+                }
+
+                // Fetch materials from server
+                fetch(`/search_materials_po?q=${encodeURIComponent(query)}&dealer_id=${dealerId}`)
+                    .then(response => response.text())
+                    .then(html => {
+                        searchResults.innerHTML = html;
+                        searchResults.style.display = 'block';
+
+                        // Add click event to material options
+                        document.querySelectorAll('.material-option').forEach(option => {
+                            option.addEventListener('click', function() {
+                                const materialId = this.dataset.id;
+                                const materialName = this.dataset.materialName;
+                                const spec = this.dataset.spec || '';
+                                const brand = this.dataset.brand || '';
+                                const dealerName = this.dataset.dealerName || '';
+                                const price = parseFloat(this.dataset.price) || 0;
+                                const unit = this.dataset.unit || '';
+
+                                addMaterialToOrder({
+                                    id: materialId,
+                                    name: materialName,
+                                    spec: spec,
+                                    brand: brand,
+                                    dealer: dealerName,
+                                    price: price,
+                                    unit: unit
+                                });
+                                
+                                materialSearch.value = '';
+                                searchResults.style.display = 'none';
+                            });
+                        });
+                    });
+            });
+
+            // Dealer filter functionality
+            dealerFilter.addEventListener('change', function() {
+                // Trigger search again when dealer filter changes
+                if (materialSearch.value.length >= 2) {
+                    materialSearch.dispatchEvent(new Event('input'));
+                }
+            });
+
+            // Add material to order
+            function addMaterialToOrder(material) {
+                // Check if material is already added
+                if (selectedMaterials.some(m => m.id === material.id)) {
+                    alert('This material is already in your order.');
+                    return;
+                }
+
+                selectedMaterials.push({...material, quantity: 1});
+                renderMaterialsList();
+                updateItemsCount();
+                updateOrderSummary();
+            }
+
+            // Render materials list
+            function renderMaterialsList() {
+                if (selectedMaterials.length === 0) {
+                    emptyState.style.display = 'block';
+                    materialsContainer.innerHTML = '';
+                    hiddenItemsContainer.innerHTML = '';
+                    return;
+                }
+
+                emptyState.style.display = 'none';
+                
+                let materialsHTML = '';
+                let hiddenFieldsHTML = '';
+                
+                selectedMaterials.forEach((material, index) => {
+                    const total = material.price * material.quantity;
+                    
+                    materialsHTML += `
+                        <div class="item-row" id="item-${index}">
+                            <button type="button" class="btn btn-sm btn-danger remove-btn" onclick="removeMaterial(${index})">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            <div class="row align-items-center">
+                                <div class="col-md-4">
+                                    <h6 class="mb-1">${material.name}</h6>
+                                    <p class="mb-1 small text-muted">${material.spec}</p>
+                                    <p class="mb-0 small">${material.brand} • ${material.dealer}</p>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Quantity</label>
+                                    <input type="number" class="form-control quantity-input" value="${material.quantity}" min="1" 
+                                           onchange="updateQuantity(${index}, this.value)">
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Unit Price</label>
+                                    <div class="form-control">₹${material.price.toFixed(2)}/${material.unit}</div>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Total</label>
+                                    <div class="form-control fw-bold">₹${total.toFixed(2)}</div>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Unit</label>
+                                    <div class="form-control">${material.unit}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Add hidden fields for form submission
+                    hiddenFieldsHTML += `
+                        <input type="hidden" name="items[${index}][material_id]" value="${material.id}">
+                        <input type="hidden" name="items[${index}][material_name]" value="${material.name}">
+                        <input type="hidden" name="items[${index}][spec]" value="${material.spec}">
+                        <input type="hidden" name="items[${index}][brand]" value="${material.brand}">
+                        <input type="hidden" name="items[${index}][dealer_name]" value="${material.dealer}">
+                        <input type="hidden" name="items[${index}][price]" value="${material.price}">
+                        <input type="hidden" name="items[${index}][unit]" value="${material.unit}">
+                        <input type="hidden" name="items[${index}][quantity]" value="${material.quantity}">
+                    `;
+                });
+
+                materialsContainer.innerHTML = materialsHTML;
+                hiddenItemsContainer.innerHTML = hiddenFieldsHTML;
+            }
+
+            // Update items count
+            function updateItemsCount() {
+                itemsCount.textContent = `${selectedMaterials.length} items`;
+            }
+
+            // Update quantity
+            function updateQuantity(index, value) {
+                selectedMaterials[index].quantity = parseInt(value) || 1;
+                renderMaterialsList();
+                updateOrderSummary();
+            }
+
+            // Remove material
+            function removeMaterial(index) {
+                selectedMaterials.splice(index, 1);
+                renderMaterialsList();
+                updateItemsCount();
+                updateOrderSummary();
+            }
+
+            // Update order summary
+            function updateOrderSummary() {
+                let subtotal = 0;
+                
+                selectedMaterials.forEach(material => {
+                    subtotal += material.price * material.quantity;
+                });
+                
+                const discount = parseFloat(discountInput.value) || 0;
+                const tax = subtotal * 0.1; // 10% tax
+                const total = subtotal + tax - discount;
+                
+                subtotalElement.textContent = `₹${subtotal.toFixed(2)}`;
+                taxElement.textContent = `₹${tax.toFixed(2)}`;
+                totalAmountElement.textContent = `₹${total.toFixed(2)}`;
+            }
+
+            // Initialize discount input event
+            discountInput.addEventListener('input', updateOrderSummary);
+
+            // Hide search results when clicking outside
+            document.addEventListener('click', function(e) {
+                if (!materialSearch.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.style.display = 'none';
+                }
+            });
+
+            // Make functions available globally
+            window.updateQuantity = updateQuantity;
+            window.removeMaterial = removeMaterial;
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

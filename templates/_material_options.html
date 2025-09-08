@@ -1,0 +1,21 @@
+{% for material in materials %}
+<div class="material-option p-2 border-bottom" 
+     data-id="{{ material.id }}"
+     data-material-name="{{ material.defined_name_with_spec if material.defined_name_with_spec else material.base_name }}"
+     data-spec="{{ material.specification if material.specification else '' }}"
+     data-brand="{{ material.brand if material.brand else '' }}"
+     data-dealer-name="{{ material.dealer.name if material.dealer else '' }}"
+     data-price="{{ material.price if material.price else 0 }}"
+     data-unit="{{ material.unit if material.unit else '' }}">
+    <div class="fw-bold">{{ material.defined_name_with_spec if material.defined_name_with_spec else material.base_name }}</div>
+    <div class="small">{{ material.specification if material.specification else '' }}</div>
+    <div class="d-flex justify-content-between mt-1">
+        <span class="text-muted">
+            {{ material.brand if material.brand else '' }} • {{ material.dealer.name if material.dealer else '' }}
+        </span>
+        <span class="fw-bold">₹{{ material.price if material.price else 0 }}/{{ material.unit if material.unit else '' }}</span>
+    </div>
+</div>
+{% else %}
+<div class="p-2 text-muted">No materials found</div>
+{% endfor %}

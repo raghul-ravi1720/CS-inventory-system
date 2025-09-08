@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Purchase Order #{{ purchase_order.po_no }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .material-option {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .material-option:hover {
+            background-color: #f8f9fa;
+        }
+        .search-results {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            display: none;
+            position: absolute;
+            width: 100%;
+            z-index: 1000;
+            background: white;
+        }
+        .item-row {
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 15px;
+            margin-bottom: 15px;
+            background-color: #f8f9fa;
+            position: relative;
+        }
+        .totals-card {
+            background-color: #f8f9fa;
+        }
+        .action-buttons {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+        .quantity-input {
+            max-width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="row">
+            <div class="col">
+                <h1 class="mb-4"><i class="bi bi-pencil-square"></i> Edit Purchase Order #{{ purchase_order.po_no }}</h1>
+            </div>
+        </div>
+
+        <form method="post">
+            <!-- PO Header Information -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Purchase Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">PO Number</label>
+                            <input type="text" class="form-control" value="PO-{{ purchase_order.po_no }}" readonly>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date</label>
+                            <input type="date" name="date" class="form-control" value="{{ purchase_order.date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Dealer</label>
+                            <select name="dealer_id" class="form-select" required>
+                                <option value="">Select a dealer</option>
+                                {% for dealer in dealers %}
+                                <option value="{{ dealer.id }}" {% if purchase_order.dealer_id == dealer.id %}selected{% endif %}>{{ dealer.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="unsent" {% if purchase_order.status == 'unsent' %}selected{% endif %}>Draft</option>
+                                <option value="sent" {% if purchase_order.status == 'sent' %}selected{% endif %}>Submitted</option>
+                                <option value="waiting" {% if purchase_order.status == 'waiting' %}selected{% endif %}>Approved</option>
+                                <option value="received" {% if purchase_order.status == 'received' %}selected{% endif %}>Received</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Add any notes here...">{{ purchase_order.notes }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Materials List Section -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Materials List</h5>
+                    <span class="badge bg-light text-dark">{{ purchase_order.items|length }} items</span>
+                </div>
+                <div class="card-body">
+                    <div id="materialsContainer">
+                        {% for item in purchase_order.items %}
+                        <div class="item-row">
+                            <div class="row align-items-center">
+                                <div class="col-md-4">
+                                    <h6 class="mb-1">{{ item.material_name }}</h6>
+                                    <p class="mb-1 small text-muted">{{ item.spec }}</p>
+                                    <p class="mb-0 small">{{ item.brand }} • {{ item.dealer_name }}</p>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Quantity</label>
+                                    <input type="number" class="form-control quantity-input" name="items[{{ loop.index0 }}][quantity]" value="{{ item.quantity }}" min="1" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Unit Price</label>
+                                    <input type="number" step="0.01" class="form-control" name="items[{{ loop.index0 }}][price]" value="{{ item.price }}" required>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Total</label>
+                                    <div class="form-control fw-bold">₹{{ (item.price * item.quantity)|round(2) }}</div>
+                                </div>
+                                <div class="col-md-2">
+                                    <label class="form-label">Unit</label>
+                                    <input type="text" class="form-control" name="items[{{ loop.index0 }}][unit]" value="{{ item.unit }}">
+                                </div>
+                            </div>
+                            <!-- Hidden fields for item identification -->
+                            <input type="hidden" name="items[{{ loop.index0 }}][material_id]" value="{{ item.material_id }}">
+                            <input type="hidden" name="items[{{ loop.index0 }}][material_name]" value="{{ item.material_name }}">
+                            <input type="hidden" name="items[{{ loop.index0 }}][spec]" value="{{ item.spec }}">
+                            <input type="hidden" name="items[{{ loop.index0 }}][brand]" value="{{ item.brand }}">
+                            <input type="hidden" name="items[{{ loop.index0 }}][dealer_name]" value="{{ item.dealer_name }}">
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                            <p class="mt-2">No materials in this purchase order.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Totals Section -->
+            <div class="card mb-4 totals-card">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-calculator"></i> Order Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Subtotal</label>
+                            <div class="form-control">₹{{ "%.2f"|format(purchase_order.subtotal) }}</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Tax (10%)</label>
+                            <div class="form-control">₹{{ "%.2f"|format(purchase_order.tax_amount) }}</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Discount</label>
+                            <input type="number" name="discount" class="form-control" value="{{ purchase_order.discount }}" min="0" step="0.01">
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Total Amount</label>
+                            <div class="form-control fw-bold">₹{{ "%.2f"|format(purchase_order.grand_total) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="invoice_branch" class="form-label">Invoice Branch</label>
+                <select class="form-select" id="invoice_branch" name="invoice_branch_id" required>
+                    <option value="">Select Invoice Branch</option>
+                    {% for branch in company_branches %}
+                    <option value="{{ branch.id }}" {% if branch.id == purchase_order.invoice_branch_id %}selected{% endif %}>
+                        {{ branch.branch_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+    
+            <div class="mb-3">
+                <label for="consignee" class="form-label">Consignee Branch</label>
+                <select class="form-select" id="consignee" name="consignee_id" required>
+                    <option value="">Select Consignee Branch</option>
+                    {% for branch in company_branches %}
+                    <option value="{{ branch.id }}" {% if branch.id == purchase_order.consignee_id %}selected{% endif %}>
+                        {{ branch.branch_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+    
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{{ url_for('list_purchase_orders') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Update Purchase Order
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add live calculation for item totals
+            document.querySelectorAll('input[name$="[quantity]"], input[name$="[price]"]').forEach(input => {
+                input.addEventListener('input', function() {
+                    const row = this.closest('.item-row');
+                    const quantity = parseFloat(row.querySelector('input[name$="[quantity]"]').value) || 0;
+                    const price = parseFloat(row.querySelector('input[name$="[price]"]').value) || 0;
+                    const totalElement = row.querySelector('.form-control.fw-bold');
+                    
+                    if (totalElement) {
+                        totalElement.textContent = '₹' + (quantity * price).toFixed(2);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

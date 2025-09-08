@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Edit BOM</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="container mt-4">
+    <h1>Edit BOM</h1>
+    <form method="post">
+      <div class="mb-3">
+        <label class="form-label">Product</label>
+        <select name="product_id" class="form-select" required>
+          {% for product in products %}
+          <option value="{{ product.id }}" {% if product.id == bom.product_id %}selected{% endif %}>{{ product.product_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Quantity</label>
+        <input type="number" name="product_quantity" min="1" class="form-control" value="{{ bom.product_quantity }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Consignee</label>
+        <input type="text" name="consignee" class="form-control" value="{{ bom.consignee }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control" value="{{ bom.date.strftime('%Y-%m-%d') if bom.date else '' }}">
+      </div>
+      <div class="mb-3 form-check">
+        <input type="checkbox" name="material_collected" class="form-check-input" id="material_collected" {% if bom.material_collected %}checked{% endif %}>
+        <label class="form-check-label" for="material_collected">Material Collected</label>
+      </div>
+      <button type="submit" class="btn btn-primary">Update BOM</button>
+      <a href="{{ url_for('list_bom') }}" class="btn btn-secondary ms-2">Cancel</a>
+    </form>
+  </div>
+</body>
+</html>

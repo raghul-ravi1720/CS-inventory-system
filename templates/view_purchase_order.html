@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Purchase Order - {{ purchase_order.po_no }}</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .card {
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            margin-bottom: 1.5rem;
+        }
+        .badge {
+            font-size: 0.85em;
+        }
+        .table th {
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Purchase Order: {{ purchase_order.po_no }}</h1>
+            <a href="{{ url_for('list_purchase_orders') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Order Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Voucher Number:</strong> {{ purchase_order.voucher_number }}</p>
+                        <p><strong>Dealer:</strong> {{ purchase_order.dealer.name if purchase_order.dealer else 'N/A' }}</p>
+                        <p><strong>Invoice Branch:</strong> {{ purchase_order.invoice_branch.branch_name if purchase_order.invoice_branch else 'N/A' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Consignee Branch:</strong> {{ purchase_order.consignee.branch_name if purchase_order.consignee else 'N/A' }}</p>
+                        <p><strong>Date:</strong> {{ purchase_order.date.strftime('%Y-%m-%d') }}</p>
+                        <p><strong>Status:</strong> 
+                            <span class="badge 
+                                {% if purchase_order.status == 'sent' %}bg-success
+                                {% elif purchase_order.status == 'waiting' %}bg-warning
+                                {% elif purchase_order.status == 'received' %}bg-info
+                                {% else %}bg-secondary{% endif %}">
+                                {{ purchase_order.status|title }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Replace the items table section in view_purchase_order.html -->
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Items</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Material Name</th>
+                                <th>Specification</th>
+                                <th>Brand</th>
+                                <th>Quantity</th>
+                                <th>Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in purchase_order.items %}
+                            <tr>
+                                <td>{{ item.material_name }}</td>
+                                <td>{{ item.spec }}</td>
+                                <td>{{ item.brand }}</td>
+                                <td>{{ item.quantity }} {{ item.unit }}</td>
+                                <td>₹{{ "%.2f"|format(item.price) }}</td>
+                                <td>₹{{ "%.2f"|format(item.quantity * item.price) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5" class="text-end"><strong>Subtotal:</strong></td>
+                                <td><strong>₹{{ "%.2f"|format(purchase_order.subtotal) }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end"><strong>Tax (10%):</strong></td>
+                                <td><strong>₹{{ "%.2f"|format(purchase_order.tax_amount) }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end"><strong>Discount:</strong></td>
+                                <td><strong>₹{{ "%.2f"|format(purchase_order.discount_amount) }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td colspan="5" class="text-end"><strong>Grand Total:</strong></td>
+                                <td><strong>₹{{ "%.2f"|format(purchase_order.grand_total) }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <a href="{{ url_for('edit_purchase_order', po_no=purchase_order.po_no) }}" class="btn btn-warning">
+                <i class="bi bi-pencil"></i> Edit
+            </a>
+            <a href="{{ url_for('generate_po_pdf', po_no=purchase_order.po_no) }}" class="btn btn-danger" target="_blank">
+                <i class="bi bi-file-earmark-pdf"></i> Download PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

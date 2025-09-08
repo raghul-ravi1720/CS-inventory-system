@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .details { margin-bottom: 20px; }
+        .company-info { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .company-details, .consignee-details { width: 45%; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .totals { margin-top: 20px; text-align: right; }
+        .text-right { text-align: right; }
+        .page-break { page-break-after: always; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PURCHASE ORDER</h1>
+    </div>
+
+    <div class="details">
+        <p><strong>PO Number:</strong> {{ purchase_order.voucher_number }}</p>
+        <p><strong>Date:</strong> {{ purchase_order.date.strftime('%Y-%m-%d') }}</p>
+        <p><strong>Status:</strong> {{ purchase_order.status.title() }}</p>
+    </div>
+
+    <div class="company-info">
+        <div class="company-details">
+            <h3>INVOICE TO:</h3>
+            {% if purchase_order.invoice_branch %}
+                <p>{{ purchase_order.invoice_branch.company_name }}</p>
+                <p>{{ purchase_order.invoice_branch.branch_name }}</p>
+                <p>{{ purchase_order.invoice_branch.address }}</p>
+                <p>{{ purchase_order.invoice_branch.city }}, {{ purchase_order.invoice_branch.state }} - {{ purchase_order.invoice_branch.pincode }}</p>
+                <p>GSTIN: {{ purchase_order.invoice_branch.gst_no }}</p>
+                <p>State Code: {{ purchase_order.invoice_branch.state_code }}</p>
+            {% else %}
+                <p>N/A</p>
+            {% endif %}
+        </div>
+
+        <div class="consignee-details">
+            <h3>CONSIGNEE:</h3>
+            {% if purchase_order.consignee %}
+                <p>{{ purchase_order.consignee.company_name }}</p>
+                <p>{{ purchase_order.consignee.branch_name }}</p>
+                <p>{{ purchase_order.consignee.address }}</p>
+                <p>{{ purchase_order.consignee.city }}, {{ purchase_order.consignee.state }} - {{ purchase_order.consignee.pincode }}</p>
+                <p>GSTIN: {{ purchase_order.consignee.gst_no }}</p>
+                <p>State Code: {{ purchase_order.consignee.state_code }}</p>
+            {% else %}
+                <p>N/A</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit</th>
+                <th>Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in purchase_order.items %}
+            <tr>
+                <td>{{ item.material_name }} {{ item.spec }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.unit }}</td>
+                <td class="text-right">₹{{ "%.2f"|format(item.price) }}</td>
+                <td class="text-right">₹{{ "%.2f"|format(item.quantity * item.price) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="totals">
+        <p><strong>Subtotal: ₹{{ "%.2f"|format(purchase_order.subtotal) }}</strong></p>
+        <p><strong>Tax (10%): ₹{{ "%.2f"|format(purchase_order.tax_amount) }}</strong></p>
+        <p><strong>Discount: ₹{{ "%.2f"|format(purchase_order.discount_amount) }}</strong></p>
+        <p><strong>Grand Total: ₹{{ "%.2f"|format(purchase_order.grand_total) }}</strong></p>
+    </div>
+</body>
+</html>

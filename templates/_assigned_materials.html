@@ -1,0 +1,20 @@
+{% if product and product.product_materials %}
+  {% for pm in product.product_materials %}
+    <div class="row assigned-row align-items-center mb-2" data-storage-id="{{ pm.storage_id }}">
+      <div class="col-5">
+        {{ pm.storage.defined_name_with_spec }} ({{ pm.storage.brand }})
+      </div>
+      <div class="col-2">
+        <input type="number" min="1" class="form-control form-control-sm quantity-edit" value="{{ pm.quantity_needed }}">
+      </div>
+      <div class="col-3">
+        Dealer: {{ pm.storage.dealer.name if pm.storage.dealer else 'N/A' }}
+      </div>
+      <div class="col-2">
+        <button type="button" class="btn btn-danger btn-sm remove-material">Remove</button>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="text-muted">No raw materials assigned yet.</div>
+{% endif %}

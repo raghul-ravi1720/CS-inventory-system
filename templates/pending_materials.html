@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pending Materials</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+  <h1>Pending Materials</h1>
+  
+  <div class="mb-3">
+    <a href="{{ url_for('list_boms') }}" class="btn btn-secondary">Back to BOM List</a>
+  </div>
+
+  {% if pending_materials %}
+    {% for storage_id, data in pending_materials.items() %}
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">{{ data.material.defined_name_with_spec }}</h5>
+      </div>
+      <div class="card-body">
+        <p><strong>Total Pending:</strong> {{ data.total_pending }} {{ data.material.units }}</p>
+        
+        <h6>Associated BOMs:</h6>
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>BOM ID</th>
+              <th>Product</th>
+              <th>Consignee</th>
+              <th>Date</th>
+              <th>Pending Quantity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in data.boms %}
+            <tr>
+              <td><a href="{{ url_for('view_bom', bom_id=item.bom.id) }}">{{ item.bom.id }}</a></td>
+              <td>{{ item.bom.product.product_name }}</td>
+              <td>{{ item.bom.consignee }}</td>
+              <td>{{ item.bom.date.strftime('%Y-%m-%d') }}</td>
+              <td>{{ item.pending_qty }} {{ data.material.units }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="alert alert-info">
+      No pending materials found.
+    </div>
+  {% endif %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

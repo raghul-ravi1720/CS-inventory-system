@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Initial Supply - BOM #{{ bom.id }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <style>
+    .card {
+      margin-bottom: 1.5rem;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+    .card-header {
+      background-color: #f8f9fa;
+      border-bottom: 1px solid #e9ecef;
+    }
+    .table th {
+      border-top: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h1 class="mb-0"><i class="bi bi-box-arrow-in-down me-2"></i>Initial Supply - BOM #{{ bom.id }}</h1>
+      <a href="{{ url_for('view_bom', bom_id=bom.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to BOM
+      </a>
+    </div>
+    
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>BOM Details</h5>
+      </div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-4">
+            <p><strong>Product:</strong> {{ bom.product.product_name if bom.product else 'N/A' }}</p>
+          </div>
+          <div class="col-md-2">
+            <p><strong>Quantity:</strong> {{ bom.product_quantity }}</p>
+          </div>
+          <div class="col-md-4">
+            <p><strong>Consignee:</strong> {{ bom.consignee }}</p>
+          </div>
+          <div class="col-md-2">
+            <p><strong>Status:</strong> 
+              <span class="badge 
+                {% if bom.status == 'completed' %}bg-success
+                {% elif bom.status == 'in-progress' %}bg-warning
+                {% else %}bg-secondary{% endif %}">
+                {{ bom.status|title if bom.status else 'Unknown' }}
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form method="post">
+      <div class="card">
+        <div class="card-header">
+          <h5 class="mb-0"><i class="bi bi-calendar me-2"></i>Initial Supply Details</h5>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Supply Date</label>
+              <input type="date" name="supply_date" class="form-control" value="{{ current_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label">Notes</label>
+            <textarea name="notes" class="form-control" rows="3" placeholder="Add any notes about this initial supply...">{{ bom.notes if bom.notes else '' }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-header">
+          <h5 class="mb-0"><i class="bi bi-boxes me-2"></i>Materials to Supply</h5>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-striped">
+              <thead class="table-light">
+                <tr>
+                  <th>Material</th>
+                  <th>Required Quantity</th>
+                  <th>Quantity to Provide</th>
+                  <th>Unit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for material in bom.materials %}
+                <tr>
+                  <td>{{ material.storage.defined_name_with_spec if material.storage else 'Unknown Material' }}</td>
+                  <td>{{ material.quantity_required }}</td>
+                  <td>
+                    <input type="number" step="0.01" name="material_{{ material.id }}" 
+                            class="form-control" value="0" min="0" max="{{ material.quantity_required }}" required>
+                  </td>
+                  <td>{{ material.storage.unit if material.storage and material.storage.unit else '' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-circle me-1"></i> Record Initial Supply
+        </button>
+        <a href="{{ url_for('view_bom', bom_id=bom.id) }}" class="btn btn-secondary">
+          <i class="bi bi-x-circle me-1"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Add validation to ensure at least one material has quantity > 0
+      const form = document.querySelector('form');
+      form.addEventListener('submit', function(e) {
+        let hasQuantity = false;
+        const quantityInputs = document.querySelectorAll('input[type="number"]');
+        
+        quantityInputs.forEach(input => {
+          if (parseFloat(input.value) > 0) {
+            hasQuantity = true;
+          }
+        });
+        
+        if (!hasQuantity) {
+          e.preventDefault();
+          alert('Please provide at least one material with quantity greater than 0.');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
